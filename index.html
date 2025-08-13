@@ -1,0 +1,513 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>生命靈數／天賦數／空缺數 自動計算器</title>
+  <style>
+    :root {
+      --bg: #0f1220;
+      --panel: #161a2b;
+      --text: #e8eaf6;
+      --muted: #aab1d0;
+      --accent: #7aa2ff;
+      --chip: #222844;
+      --ok: #58d68d;
+      --warn: #f5b041;
+      --bad: #ef6b6b;
+      --border: #2a3154;
+      --shadow: 0 10px 30px rgba(0,0,0,.25);
+      --radius: 14px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Noto Sans TC,Helvetica,Arial;
+      background: radial-gradient(1200px 700px at 20% -10%, #1b2040, transparent),
+                  radial-gradient(1000px 800px at 120% 20%, #1a254a, transparent),
+                  var(--bg);
+      color:var(--text);
+      line-height:1.6;
+      padding: 32px 18px 80px;
+    }
+    h1{font-weight:800; letter-spacing: .5px; margin:0 0 10px}
+    h2{margin:28px 0 12px; font-size:1.2rem}
+    p.lead{color:var(--muted); margin:0 0 18px}
+    .app{
+      max-width:1080px; margin:0 auto;
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
+      border:1px solid var(--border); border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    header{
+      padding:22px 22px 10px;
+      border-bottom:1px solid var(--border);
+      display:flex; gap:14px; align-items:center; flex-wrap:wrap; justify-content:space-between;
+    }
+    .controls{display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+    .field{
+      background:var(--panel); border:1px solid var(--border); border-radius:12px;
+      display:flex; align-items:center; gap:10px; padding:10px 12px;
+    }
+    .field label{font-size:.9rem; color:var(--muted)}
+    input[type="date"]{
+      background:transparent; border:none; color:var(--text); font-size:1rem; outline:none;
+    }
+    button{
+      border:none; border-radius:12px; padding:11px 16px; font-weight:700; letter-spacing:.3px;
+      background:linear-gradient(135deg, #4e79ff, #7aa2ff); color:white; cursor:pointer;
+      box-shadow:0 6px 20px rgba(122,162,255,.35);
+    }
+    button.secondary{background:#27325d}
+    button:active{transform:translateY(1px)}
+    main{display:grid; grid-template-columns: 1fr 1fr; gap:18px; padding:18px}
+    @media (max-width: 980px){ main{grid-template-columns: 1fr} }
+    .card{
+      background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+      padding:16px 16px 18px; box-shadow:var(--shadow);
+    }
+    .kpi{display:flex; flex-wrap:wrap; gap:10px}
+    .kpi .chip{
+      background:var(--chip); border:1px solid var(--border);
+      padding:8px 11px; border-radius:999px; font-weight:700; display:inline-flex; align-items:center; gap:8px;
+    }
+    .chip .num{background:#1d2342; padding:3px 8px; border-radius:8px; font-variant-numeric:tabular-nums}
+    .explain{color:var(--muted)}
+    details{background:#121631; border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-top:10px}
+    details summary{cursor:pointer; font-weight:700}
+    ul{margin:.5rem 0 .5rem 1.2rem}
+    .grid{
+      display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:10px
+    }
+    .cell{
+      background:#10142b; border:1px dashed var(--border); border-radius:10px; padding:10px; text-align:center
+    }
+    .cell strong{font-size:1.2rem}
+    .list{display:flex; flex-wrap:wrap; gap:8px; margin-top:6px}
+    .badge{border:1px solid var(--border); background:#131a36; border-radius:999px; padding:4px 9px; font-size:.92rem}
+    .foot{color:#94a0cd; font-size:.9rem; padding:8px 22px 22px}
+    .muted{color:var(--muted)}
+    .mono{font-variant-numeric: tabular-nums}
+    .hint{font-size:.9rem; color:#9bb0ff}
+    .warn{color:var(--warn)}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div>
+        <h1>🔮 生命靈數自動計算器</h1>
+        <p class="lead">輸入你的西元生日（YYYY-MM-DD），一次算出：生命靈數、先天數、生日數、星座數、天賦數、空缺數，並附上每個數字的詳細解釋與建議水晶。</p>
+      </div>
+      <div class="controls">
+        <div class="field">
+          <label for="bday">生日</label>
+          <input id="bday" type="date" placeholder="1992-07-20" />
+        </div>
+        <button id="calcBtn">立即計算</button>
+        <button id="demoBtn" class="secondary" title="用範例日期（1992-07-20）快速查看">範例</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card" id="lifePathCard">
+        <h2>① 生命靈數（Life Path Number）</h2>
+        <div class="kpi">
+          <span class="chip"><span>你的生命靈數：</span><span class="num" id="lifePathNum">—</span></span>
+          <span class="chip"><span>計算過程：</span><span class="num" id="lifePathCalc">—</span></span>
+        </div>
+        <details open>
+          <summary>解釋與對應水晶</summary>
+          <div class="explain" id="lifePathExplain">請先輸入生日。</div>
+        </details>
+      </section>
+
+      <section class="card" id="destinyCard">
+        <h2>② 先天數（Expression / Destiny Number）</h2>
+        <p class="explain">依你的出生年月日中<span class="hint">非 0 的所有數字</span>而得（例如 1979-10-02 → 1,9,7,9,1,2）。</p>
+        <div class="kpi">
+          <span class="chip"><span>出現次序：</span><span class="num mono" id="destinyDigits">—</span></span>
+        </div>
+        <details>
+          <summary>每個數字的含義與水晶建議</summary>
+          <div class="explain" id="destinyExplain">—</div>
+        </details>
+      </section>
+
+      <section class="card" id="birthdayCard">
+        <h2>③ 生日數（Birthday Number）</h2>
+        <div class="kpi">
+          <span class="chip"><span>你的生日數：</span><span class="num" id="birthdayNum">—</span></span>
+          <span class="chip"><span>計算過程：</span><span class="num" id="birthdayCalc">—</span></span>
+        </div>
+        <details>
+          <summary>解釋與對應水晶</summary>
+          <div class="explain" id="birthdayExplain">—</div>
+        </details>
+      </section>
+
+      <section class="card" id="zodiacCard">
+        <h2>④ 星座數（Zodiac Number）</h2>
+        <div class="kpi">
+          <span class="chip"><span>你的星座：</span><span class="num" id="zodiacSign">—</span></span>
+          <span class="chip"><span>星座數：</span><span class="num" id="zodiacNum">—</span></span>
+        </div>
+        <details>
+          <summary>解釋與對應水晶</summary>
+          <div class="explain" id="zodiacExplain">—</div>
+        </details>
+        <p class="muted hint">對照：牡羊&摩羯→1、金牛&水瓶→2、雙子&雙魚→3、巨蟹→4、獅子→5、處女→6、天秤→7、天蠍→8、射手→9。</p>
+      </section>
+
+      <section class="card" id="talentCard">
+        <h2>⑤ 天賦數（Talent / Soul Urge Number）</h2>
+        <p class="explain">將生日所有數字相加到<span class="hint">兩位數</span>（不再繼續縮減），例如 1979-10-02 → 1+9+7+9+1+0+0+2 = 29 → 天賦數為 <strong>2 與 9</strong>。</p>
+        <div class="kpi">
+          <span class="chip"><span>你的天賦數：</span><span class="num" id="talentNums">—</span></span>
+          <span class="chip"><span>計算過程：</span><span class="num" id="talentCalc">—</span></span>
+        </div>
+        <details>
+          <summary>解釋與對應水晶</summary>
+          <div class="explain" id="talentExplain">—</div>
+        </details>
+        <p class="muted">若總和為個位數（例：4），則僅有單一天賦數 <strong>4</strong>。</p>
+      </section>
+
+      <section class="card" id="missingCard">
+        <h2>⑥ 空缺數（Missing Numbers）</h2>
+        <p class="explain">從生日中<span class="hint">沒有出現</span>的 1–9，象徵相對薄弱的特質，可透過練習或水晶能量補足。</p>
+        <div class="kpi">
+          <span class="chip"><span>缺少的數字：</span><span class="num" id="missingNums">—</span></span>
+        </div>
+        <details>
+          <summary>每個空缺數的意義與補強水晶</summary>
+          <div class="explain" id="missingExplain">—</div>
+        </details>
+        <details>
+          <summary>你的數字分佈（1–9 出現次數）</summary>
+          <div id="freqTable" class="list">—</div>
+        </details>
+      </section>
+    </main>
+
+    <div class="foot">
+      ✦布廷手作𝒯𝒽𝑒 𝓅𝓇❀❀𝒻 𝒾𝓈 𝒾𝓃 𝓉𝒽𝑒 𝓅𝓊𝒹𝒹𝒾𝓃𝑔.
+      ✦ 小提醒：本工具僅供自我覺察與娛樂用途，請以你的自由意志與專業判斷優先。<br/>
+      ✦ 製作：開源 HTML/JS（無需上網即可使用）。
+    </div>
+  </div>
+
+<script>
+/* ---------- 資料：每個數字 1–9 的解釋與水晶 ---------- */
+const NUM_INFO = {
+  1: {
+    title: "1｜自我、發起力、領導與開創",
+    desc: [
+      "行動派、喜歡主導與開闢新局，適合設定清晰目標並快速行動。",
+      "課題：避免過度獨斷或單打獨鬥，學習授權與協作。",
+      "最佳節奏：先做出原型→再迭代修正。"
+    ],
+    crystals: ["紅瑪瑙", "紅石榴石", "太陽石", "虎眼石", "黃鐵礦"]
+  },
+  2: {
+    title: "2｜感受、關係、協調與洞察",
+    desc: [
+      "天生的傾聽者與協調者，敏銳察覺他人情緒與細節。",
+      "課題：不必樣樣迎合，建立健康界線、練習說不。",
+      "最佳節奏：以關係為核心，穩健推進。"
+    ],
+    crystals: ["月光石", "粉晶", "菱錳礦", "白色透石膏", "玫瑰輝石"]
+  },
+  3: {
+    title: "3｜表達、靈感、樂觀與創意",
+    desc: [
+      "擅長溝通與創作，帶來活力與幽默感，點亮團隊氛圍。",
+      "課題：避免三分鐘熱度；建立輸出節律（如固定發布/練習）。",
+      "最佳節奏：短週期創作與回饋循環。"
+    ],
+    crystals: ["黃水晶", "藍紋瑪瑙", "太陽石", "橙月光", "黃方解石"]
+  },
+  4: {
+    title: "4｜結構、穩定、紀律與落地",
+    desc: [
+      "腳踏實地、系統化執行能手，善於建立流程與標準。",
+      "課題：別被完美主義綁架，適度保留彈性。",
+      "最佳節奏：制定 SOP → 持續優化。"
+    ],
+    crystals: ["黑曜石", "黑電氣石", "煙晶", "赤鐵礦", "縞瑪瑙"]
+  },
+  5: {
+    title: "5｜變動、探索、自由與機智",
+    desc: [
+      "喜歡嘗鮮、跨界與旅行，適合需要隨機應變的角色。",
+      "課題：聚焦在少數關鍵方向，將經驗沉澱為方法論。",
+      "最佳節奏：短期衝刺＋定期檢視。"
+    ],
+    crystals: ["海藍寶", "綠松石", "天河石", "拉長石", "孔雀石"]
+  },
+  6: {
+    title: "6｜關懷、療癒、服務與美感",
+    desc: [
+      "重視家人與團隊福祉，具療癒與審美天賦，適合照護/設計。",
+      "課題：先照顧好自己，再照顧他人；避免過度付出。",
+      "最佳節奏：建立自我照顧與支持系統。"
+    ],
+    crystals: ["粉晶", "綠東菱玉", "翡翠", "舒俱萊", "摩根石"]
+  },
+  7: {
+    title: "7｜洞見、研究、靈性與內省",
+    desc: [
+      "喜歡探究本質、資料分析與內在修行，追求真相與深度。",
+      "課題：從思辨走向行動，讓洞見轉為可驗證的實作。",
+      "最佳節奏：研究—實驗—反思迴圈。"
+    ],
+    crystals: ["紫水晶", "青金石", "方鈉石", "透明水晶", "拉長石"]
+  },
+  8: {
+    title: "8｜權能、管理、成就與資源運用",
+    desc: [
+      "擅長資源整合與目標達成，具領導影響力與商業敏銳度。",
+      "課題：平衡手段與價值，建立可持續的成功模式。",
+      "最佳節奏：設定 KPI／里程碑與績效回顧。"
+    ],
+    crystals: ["黃鐵礦", "虎眼石", "黃水晶", "黑瑪瑙", "石榴石"]
+  },
+  9: {
+    title: "9｜願景、慈悲、影響與完成",
+    desc: [
+      "胸懷理想與普世關懷，適合教育、公益、內容影響力。",
+      "課題：收尾能力與界線感；把願景拆解為具體步驟。",
+      "最佳節奏：以專案為單位推進與完成。"
+    ],
+    crystals: ["葡萄石", "菱錳礦", "紫水晶", "白水晶", "透石膏"]
+  }
+};
+
+/* ---------- 工具函式 ---------- */
+const pad = (n) => n.toString().padStart(2, "0");
+const digitArrayFromDate = (dateStr) => (dateStr.replace(/\D/g, "").split("").map(d => +d));
+const sumDigits = (arrOrNum) => {
+  if (Array.isArray(arrOrNum)) return arrOrNum.reduce((a,b)=>a + (+b||0), 0);
+  return arrOrNum.toString().split("").reduce((a,b)=>a + (+b||0), 0);
+};
+const reduceToSingle = (num) => {
+  let n = num;
+  while (n > 9) n = sumDigits(n);
+  return n;
+};
+const twoDigitTotal = (digits) => {
+  const total = sumDigits(digits);
+  // 返回：總和本身（不縮到個位），以及拆分後的數字陣列（去除 0）
+  const parts = total >= 10 ? total.toString().split("").map(n=>+n) : [total];
+  return { total, parts };
+};
+
+/* ---------- 星座與星座數 ---------- */
+const ZODIAC = [
+  { sign: "摩羯座", start: [12,22], end: [1,19], num: 1 },
+  { sign: "水瓶座", start: [1,20],  end: [2,18], num: 2 },
+  { sign: "雙魚座", start: [2,19],  end: [3,20], num: 3 },
+  { sign: "牡羊座", start: [3,21],  end: [4,19], num: 1 },
+  { sign: "金牛座", start: [4,20],  end: [5,20], num: 2 },
+  { sign: "雙子座", start: [5,21],  end: [6,21], num: 3 },
+  { sign: "巨蟹座", start: [6,22],  end: [7,22], num: 4 },
+  { sign: "獅子座", start: [7,23],  end: [8,22], num: 5 },
+  { sign: "處女座", start: [8,23],  end: [9,22], num: 6 },
+  { sign: "天秤座", start: [9,23],  end: [10,23], num: 7 },
+  { sign: "天蠍座", start: [10,24], end: [11,21], num: 8 },
+  { sign: "射手座", start: [11,22], end: [12,21], num: 9 }
+];
+function getZodiac(month, day){
+  for (const z of ZODIAC){
+    const [sm, sd] = z.start, [em, ed] = z.end;
+    const afterStart = (month>sm) || (month===sm && day>=sd);
+    const beforeEnd  = (month<em) || (month===em && day<=ed);
+    if (sm===12 ? (afterStart || beforeEnd) : (afterStart && beforeEnd)) return z;
+  }
+  return {sign:"", num:""};
+}
+
+/* ---------- 描述產生器 ---------- */
+function renderNumberExplain(n){
+  const info = NUM_INFO[n];
+  if (!info) return "<p>—</p>";
+  const lis = info.desc.map(d => `<li>${d}</li>`).join("");
+  const stones = info.crystals.map(c => `<span class="badge">💎 ${c}</span>`).join("");
+  return `<p><strong>${info.title}</strong></p><ul>${lis}</ul><div class="list">${stones}</div>`;
+}
+function renderMany(uniqueNums){
+  return uniqueNums.map(n => `<div style="margin:10px 0">${renderNumberExplain(n)}</div>`).join("");
+}
+
+/* ---------- 主計算流程 ---------- */
+function calculate(dateStr){
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) throw new Error("日期格式錯誤，請使用 YYYY-MM-DD。");
+  const [Y,M,D] = dateStr.split("-").map(Number);
+  const digitsAll = digitArrayFromDate(dateStr);
+
+  // 生命靈數：所有位數加總到個位
+  const lifeSum = sumDigits(digitsAll);
+  const lifePath = reduceToSingle(lifeSum);
+
+  // 先天數：排除 0 的數字序列與統計
+  const nonZeroDigits = digitsAll.filter(d => d !== 0);
+  const destinyDigitsStr = nonZeroDigits.join(",");
+  const freq = Array.from({length:10}, (_,i)=>0);
+  nonZeroDigits.forEach(d => freq[d]++);
+  const freqBadges = Array.from({length:9}, (_,i)=>{
+    const n = i+1;
+    const count = freq[n];
+    return `<span class="badge">${n} → ${count} 次</span>`;
+  }).join(" ");
+
+  // 生日數：取日，縮到個位
+  const birthdayReduce = reduceToSingle(D);
+  const birthdayCalcStr = D > 9 ? `${D} → ${D.toString().split("").join("+")} = ${sumDigits(D)} → ${birthdayReduce}` : `${D}`;
+
+  // 星座數：由月日計算星座 → 對應數
+  const {sign, num: zodiacNum} = getZodiac(M, D);
+
+  // 天賦數：總和停在兩位數（或個位），拆成兩個數
+  const {total: talentTotal, parts: talentPartsRaw} = twoDigitTotal(digitsAll);
+  const talentParts = talentPartsRaw.filter(n => n !== 0); // 避免 0 造成困擾
+  const talentDisplay = talentParts.length ? talentParts.join("、") : String(talentTotal);
+  const talentCalc = `${digitsAll.join("+")} = ${talentTotal}`;
+
+  // 空缺數：1–9 未出現者
+  const missing = [];
+  for (let n=1; n<=9; n++) if (freq[n] === 0) missing.push(n);
+
+  // ======== 寫入畫面 ========
+  // 生命靈數
+  document.getElementById("lifePathNum").textContent = lifePath;
+  document.getElementById("lifePathCalc").textContent = `${digitsAll.join("+")} = ${lifeSum} → ${reduceSteps(lifeSum)}`;
+  document.getElementById("lifePathExplain").innerHTML = renderNumberExplain(lifePath);
+
+  // 先天數
+  document.getElementById("destinyDigits").textContent = destinyDigitsStr || "—";
+  if (nonZeroDigits.length){
+    const unique = [...new Set(nonZeroDigits)];
+    document.getElementById("destinyExplain").innerHTML = renderMany(unique);
+  }else{
+    document.getElementById("destinyExplain").innerHTML = "<p class='muted'>（你的生日僅包含 0？幾乎不可能，請重新確認日期）</p>";
+  }
+
+  // 生日數
+  document.getElementById("birthdayNum").textContent = birthdayReduce;
+  document.getElementById("birthdayCalc").textContent = birthdayCalcStr;
+  document.getElementById("birthdayExplain").innerHTML = renderNumberExplain(birthdayReduce);
+
+  // 星座數
+  document.getElementById("zodiacSign").textContent = sign || "—";
+  document.getElementById("zodiacNum").textContent = zodiacNum || "—";
+  document.getElementById("zodiacExplain").innerHTML = zodiacNum ? renderNumberExplain(zodiacNum) : "<p class='muted'>—</p>";
+
+  // 天賦數
+  document.getElementById("talentNums").textContent = talentDisplay;
+  document.getElementById("talentCalc").textContent = talentCalc;
+  document.getElementById("talentExplain").innerHTML = talentParts.length ? renderMany([...new Set(talentParts)]) : renderNumberExplain(reduceToSingle(talentTotal));
+
+  // 空缺數
+  document.getElementById("missingNums").textContent = missing.length ? missing.join("、") : "（無）";
+  if (missing.length){
+    document.getElementById("missingExplain").innerHTML = renderMany(missing);
+  }else{
+    document.getElementById("missingExplain").innerHTML = "<p class='muted'>你的生日已涵蓋 1–9 所有數字，代表能量分佈相對均衡。</p>";
+  }
+  document.getElementById("freqTable").innerHTML = freqBadges;
+}
+
+/* 顯示將數字縮到個位的每一步（例如 29 → 2+9 = 11 → 1+1 = 2） */
+function reduceSteps(n){
+  let path = [];
+  let cur = n;
+  while (cur > 9){
+    const arr = cur.toString().split("");
+    const s = arr.join("+");
+    cur = arr.reduce((a,b)=>a + (+b), 0);
+    path.push(`${s} = ${cur}`);
+  }
+  return path.length ? `${n} → ${path.join(" → ")} → ${cur}` : String(n);
+}
+
+/* ---------- 事件 ---------- */
+document.getElementById("calcBtn").addEventListener("click", () => {
+  const val = document.getElementById("bday").value;
+  try{
+    calculate(val);
+  }catch(e){
+    alert(e.message || e);
+  }
+});
+document.getElementById("demoBtn").addEventListener("click", () => {
+  document.getElementById("bday").value = "1992-07-20";
+  document.getElementById("calcBtn").click();
+});
+
+/* ---------- 水晶資料 ---------- */
+const CRYSTAL_INFO = {
+  "紅瑪瑙": {effect:"增強勇氣與自信",usage:"適合提升領導力或啟動新計畫"},
+  "紅石榴石": {effect:"提升激情與動力",usage:"適合工作衝刺、創造力"},
+  "太陽石": {effect:"帶來正向能量與樂觀",usage:"適合排解壓力、開心日常"},
+  "虎眼石": {effect:"增強判斷力與勇氣",usage:"適合做決策或財務相關"},
+  "黃鐵礦": {effect:"穩定情緒、吸引財運",usage:"適合理財或工作專注"},
+  "月光石": {effect:"促進情感平衡與直覺",usage:"適合人際互動與內心療癒"},
+  "粉晶": {effect:"愛與和諧之石",usage:"適合情感關係或自我療癒"},
+  "菱錳礦": {effect:"助於創造力與靈性提升",usage:"適合創意與冥想"},
+  "白色透石膏": {effect:"清理負能量與淨化心靈",usage:"適合冥想或清理空間"}, 
+"透石膏": {effect:"清理負能量與淨化心靈",usage:"適合冥想或清理空間。它能幫助穩定情緒，增強內心平靜和清晰感，並促進心靈提升，有助於連接高頻能量。"},
+  "玫瑰輝石": {effect:"提升自愛與關係和諧",usage:"適合戀愛或自我肯定"},
+  "黃水晶": {effect:"帶來財富與自信",usage:"適合理財或工作提升"},
+  "藍紋瑪瑙": {effect:"助於溝通與思考清晰",usage:"適合學習或表達"},
+  "橙月光": {effect:"促進創造力與情緒穩定",usage:"適合藝術或創意工作"},
+  "黃方解石": {effect:"淨化與舒緩緊張",usage:"適合學習或冥想"},
+  "黑曜石": {effect:"保護與穩定能量",usage:"適合防負能量與安全感提升"},
+  "黑電氣石": {effect:"驅除負面情緒",usage:"適合情緒釋放或保護"},
+  "煙晶": {effect:"釋放壓力、清理能量",usage:"適合日常防護與專注"},
+  "赤鐵礦": {effect:"穩定身心、提升意志力",usage:"適合工作或運動專注"},
+  "縞瑪瑙": {effect:"平衡情緒、增強耐心",usage:"適合穩定生活節奏"},
+  "海藍寶": {effect:"促進溝通與心靈平靜",usage:"適合旅行或人際互動"},
+  "綠松石": {effect:"增進直覺與保護",usage:"適合戶外活動與靈性提升"},
+  "天河石": {effect:"舒緩壓力、帶來平衡",usage:"適合冥想或放鬆身心"},
+  "拉長石": {effect:"激發潛能與洞察力",usage:"適合決策或冥想"},
+  "孔雀石": {effect:"帶來正面變化與轉運",usage:"適合財運或創意工作"},
+  "綠東菱玉": {effect:"療癒與平衡心靈",usage:"適合自我療癒與調整情緒"},
+  "翡翠": {effect:"帶來平安與福氣",usage:"適合保護、提升運勢"},
+  "舒俱萊": {effect:"舒緩壓力與煩躁情緒",usage:"適合放鬆與冥想"},
+  "摩根石": {effect:"提升自愛與正向能量",usage:"適合情感關係或自我肯定"},
+  "紫水晶": {effect:"增強靈性與洞察",usage:"適合冥想、學習或靈性探索"},
+  "青金石": {effect:"助於智慧與表達",usage:"適合思考、演講或學習"},
+  "方鈉石": {effect:"穩定思緒與淨化",usage:"適合專注或冥想"},
+  "透明水晶": {effect:"萬用能量石，放大意圖",usage:"適合搭配其他水晶或目標設定"},
+  "葡萄石": {effect:"培養同理心與慈悲",usage:"適合公益、教育或療癒"},
+  "石榴石": {effect:"又稱「女人石」，促進血液循環、增強活力、提升自信、穩定情緒和愛情象徵。",usage:"有助於改善氣色、促進新陳代謝，並能增強女性的魅力和親和力。"},
+  "黑瑪瑙": {effect:"具有辟邪、保平安、增強自信等功效。",usage:"有助於穩定情緒，緩解壓力，並能招來好運和正能量，同時也能幫助遠離負面能量和不良影響。"},
+};
+
+/* ---------- 點擊水晶徽章彈窗 ---------- */
+function attachCrystalClick(){
+  document.querySelectorAll(".badge").forEach(badge=>{
+    badge.style.cursor = "pointer";
+    badge.onclick = ()=>{
+      const name = badge.textContent.replace("💎 ","");
+      const info = CRYSTAL_INFO[name];
+      if(info){
+        alert(`${name}\n功效：${info.effect}\n作用：${info.usage}`);
+      }else{
+        alert(`${name}\n未找到詳細資料`);
+      }
+    }
+  });
+}
+
+/* ---------- 計算後自動綁定水晶點擊 ---------- */
+const originalRenderNumberExplain = renderNumberExplain;
+renderNumberExplain = (n)=>{
+  const html = originalRenderNumberExplain(n);
+  setTimeout(attachCrystalClick, 0); // 延遲綁定，確保 DOM 已渲染
+  return html;
+};
+</script>
+</body>
+</html>
